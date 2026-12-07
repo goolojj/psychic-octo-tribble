@@ -1,0 +1,44 @@
+name: Build Vortex Performance 1.21.11 JAR
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Auto-unzip Vortex ZIP
+        run: |
+          if [ ! -d "VortexPerformance_v1" ] && ls *.zip 1> /dev/null 2>&1; then
+            for f in *.zip; do unzip -o "$f"; done
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 9.2.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+
+      - name: Build Vortex Performance JAR
+        run: |
+          if [ -d "VortexPerformance_v1" ] && [ -f "VortexPerformance_v1/build.gradle" ]; then
+            cd VortexPerformance_v1
+          fi
+          gradle build --no-daemon
+
+      - name: Upload Vortex 1.21.11 JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vortex-Performance-1.21.11-JAR
+          path: |
+            **/build/libs/vortex-performance-1.21.11-*.jar
+            !**/build/libs/*-sources.jar

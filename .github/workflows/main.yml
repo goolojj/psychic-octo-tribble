@@ -11,11 +11,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Auto-unzip Vortex ZIP
+      - name: Force Unzip Any ZIP
         run: |
-          if [ ! -d "VortexPerformance_v1" ] && ls *.zip 1> /dev/null 2>&1; then
-            for f in *.zip; do unzip -o "$f"; done
-          fi
+          for f in *.zip; do
+            [ -f "$f" ] && unzip -o "$f"
+          done
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -30,9 +30,13 @@ jobs:
 
       - name: Build Vortex Performance JAR
         run: |
-          if [ -d "VortexPerformance_v1" ] && [ -f "VortexPerformance_v1/build.gradle" ]; then
-            cd VortexPerformance_v1
+          BUILD_FILE=$(find . -name "build.gradle" | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "ERROR: build.gradle not found! Repo files:"
+            ls -la
+            exit 1
           fi
+          cd "$(dirname "$BUILD_FILE")"
           gradle build --no-daemon
 
       - name: Upload Vortex 1.21.11 JAR
